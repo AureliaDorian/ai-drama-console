@@ -1,0 +1,55 @@
+{
+  "id": "superstudio-keyframe",
+  "name": "SuperStudio 关键帧（Z-Image Turbo 三参考图切换 + 清晰精修 + 超分）",
+  "category": "image",
+  "description": "文生图/图生图：Z-Image Turbo 出图，可选 3 张参考图按索引切主图；可开清晰精修；可开 RealESRGAN 或 SeedVR2 超分；输出 PNG。",
+  "prerequisites": [],
+  "inputs": {
+    "prompt": { "node": "prompt_positive", "field": "value", "type": "string", "note": "正向提示词（英文执行词）" },
+    "negative": { "node": "prompt_negative", "field": "value", "type": "string" },
+    "use_reference": { "node": "use_reference", "field": "value", "type": "boolean", "default": false, "note": "false=纯文生图；true=用参考图" },
+    "primary_ref_index": { "node": "primary_ref_index", "field": "value", "type": "int", "default": 0, "min": 0, "max": 2, "note": "主参考图索引：0/1/2 对应 reference_1/2/3" },
+    "reference_1": { "node": "ref_1", "field": "image", "type": "image", "note": "可空；先上传到 ComfyUI input" },
+    "reference_2": { "node": "ref_2", "field": "image", "type": "image" },
+    "reference_3": { "node": "ref_3", "field": "image", "type": "image" },
+    "width": { "node": "empty_latent", "field": "width", "type": "int", "default": 1080 },
+    "height": { "node": "empty_latent", "field": "height", "type": "int", "default": 1920 },
+    "batch_size": { "node": "empty_latent", "field": "batch_size", "type": "int", "default": 1 },
+    "seed": { "node": "sample_base", "field": "seed", "type": "int" },
+    "steps": { "node": "sample_base", "field": "steps", "type": "int", "default": 8, "note": "Z-Image Turbo：8–12 步" },
+    "cfg": { "node": "sample_base", "field": "cfg", "type": "float", "default": 1.0 },
+    "enable_refine": { "node": "enable_refine", "field": "value", "type": "boolean", "default": true, "note": "清晰精修分支" },
+    "refine_steps": { "node": "sample_refine", "field": "steps", "type": "int", "default": 8 },
+    "refine_cfg": { "node": "sample_refine", "field": "cfg", "type": "float", "default": 1.0 },
+    "refine_denoise": { "node": "sample_refine", "field": "denoise", "type": "float", "default": 0.35, "note": "精修重绘强度，0.3–0.5" },
+    "enable_sr": { "node": "enable_sr", "field": "value", "type": "boolean", "default": false },
+    "use_seedvr2": { "node": "use_seedvr2", "field": "value", "type": "boolean", "default": false, "note": "false=RealESRGAN，true=SeedVR2" },
+    "real_esrgan_post_scale": { "node": "real_esrgan_target", "field": "scale_by", "type": "float", "default": 0.25, "note": "超分后缩放系数" },
+    "seedvr2_scale": { "node": "seedvr2_scale", "field": "scale_by", "type": "float", "default": 0.5 },
+    "filename_prefix": { "node": "output_image", "field": "filename_prefix", "type": "string", "default": "keyframe" }
+  },
+  "prompt_bindings": {
+    "positive": { "node": "prompt_positive", "field": "value", "source": "promptEn" },
+    "negative": { "node": "prompt_negative", "field": "value", "source": "negative" }
+  },
+  "branch_pruning": [
+    { "switch": "selected_positive", "param": "use_reference", "when": false, "keep": "on_false", "label": "纯文字条件（跳过参考图链）" },
+    { "switch": "select_refined_image", "param": "enable_refine", "when": false, "keep": "on_false", "label": "跳过精修链" },
+    { "switch": "select_sr", "param": "enable_sr", "when": false, "keep": "on_false", "label": "跳过超分链" }
+  ],
+  "outputs": ["image"],
+  "models": {
+    "unet": ["z_image_turbo_bf16.safetensors", "seedvr2_3b_int8_convrot.safetensors"],
+    "clip": ["qwen_3_4b.safetensors"],
+    "vae": ["ae.safetensors", "seedvr2_ema_vae_fp16.safetensors"],
+    "upscale": ["RealESRGAN_x4plus.safetensors"]
+  },
+  "decision_rules": [
+    "use_reference=false 时 reference_* 参数被忽略，参考图索引无意义",
+    "use_reference=true 时以 primary_ref_index 选定的图为唯一主参考（switch 节点自动选择）",
+    "enable_refine=true 时走 sample_refine（denoise≈0.35 清晰精修），false 直接输出首轮",
+    "enable_sr=true 时按 use_seedvr2 选超分引擎；RealESRGAN 的 post_scale 用于压回目标尺寸",
+    "定妆照/概念图阶段建议：enable_refine=true、enable_sr=false、steps=8、cfg=1.0"
+  ],
+  "status": "approved"
+}

@@ -1,0 +1,788 @@
+{
+  "model_zimage": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "z_image_turbo_bf16.safetensors",
+      "weight_dtype": "fp8_e4m3fn"
+    },
+    "_meta": {
+      "title": "Z-Image Turbo · FP8"
+    }
+  },
+  "clip_zimage": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_4b.safetensors",
+      "type": "lumina2",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Qwen3-4B / Lumina2"
+    }
+  },
+  "vae_zimage": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "_meta": {
+      "title": "Z-Image VAE"
+    }
+  },
+  "prompt_positive": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "@@prompt@@"
+    },
+    "_meta": {
+      "title": "01 · 正向提示词"
+    }
+  },
+  "prompt_negative": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "@@negative@@"
+    },
+    "_meta": {
+      "title": "01 · 负向提示词"
+    }
+  },
+  "use_reference": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@use_reference@@"
+    },
+    "_meta": {
+      "title": "01 · 使用参考图（关=纯文字）"
+    }
+  },
+  "primary_ref_index": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "@@primary_ref_index@@"
+    },
+    "_meta": {
+      "title": "01 · 主参考图索引 0/1/2"
+    }
+  },
+  "ref_1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "@@reference_1@@"
+    },
+    "_meta": {
+      "title": "02 · 参考图 1"
+    }
+  },
+  "ref_scale_1": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "ref_1",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 16
+    },
+    "_meta": {
+      "title": "02 · 参考图 1 标准化"
+    }
+  },
+  "ref_preview_1": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "ref_scale_1",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "02 · 参考图 1 预览"
+    }
+  },
+  "ref_2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "@@reference_2@@"
+    },
+    "_meta": {
+      "title": "02 · 参考图 2"
+    }
+  },
+  "ref_scale_2": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "ref_2",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 16
+    },
+    "_meta": {
+      "title": "02 · 参考图 2 标准化"
+    }
+  },
+  "ref_preview_2": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "ref_scale_2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "02 · 参考图 2 预览"
+    }
+  },
+  "ref_3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "@@reference_3@@"
+    },
+    "_meta": {
+      "title": "02 · 参考图 3"
+    }
+  },
+  "ref_scale_3": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "ref_3",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 16
+    },
+    "_meta": {
+      "title": "02 · 参考图 3 标准化"
+    }
+  },
+  "ref_preview_3": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "ref_scale_3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "02 · 参考图 3 预览"
+    }
+  },
+  "is_ref_2": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "a == 1",
+      "values.a": [
+        "primary_ref_index",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "03 · 主图 = 2"
+    }
+  },
+  "is_ref_3": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "a == 2",
+      "values.a": [
+        "primary_ref_index",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "03 · 主图 = 3"
+    }
+  },
+  "select_ref_12": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "ref_scale_1",
+        0
+      ],
+      "on_true": [
+        "ref_scale_2",
+        0
+      ],
+      "switch": [
+        "is_ref_2",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "03 · 参考图 1 / 2"
+    }
+  },
+  "selected_reference": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "select_ref_12",
+        0
+      ],
+      "on_true": [
+        "ref_scale_3",
+        0
+      ],
+      "switch": [
+        "is_ref_3",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "03 · 最终主参考图"
+    }
+  },
+  "reference_batch": {
+    "class_type": "RepeatImageBatch",
+    "inputs": {
+      "image": [
+        "selected_reference",
+        0
+      ],
+      "amount": "@@batch_size@@"
+    },
+    "_meta": {
+      "title": "03 · 参考图匹配候选批量"
+    }
+  },
+  "text_positive": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "clip_zimage",
+        0
+      ],
+      "text": [
+        "prompt_positive",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "04 · 纯文字正向条件"
+    }
+  },
+  "text_negative": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "clip_zimage",
+        0
+      ],
+      "text": [
+        "prompt_negative",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "04 · 负向条件"
+    }
+  },
+  "omni_positive": {
+    "class_type": "TextEncodeZImageOmni",
+    "inputs": {
+      "clip": [
+        "clip_zimage",
+        0
+      ],
+      "vae": [
+        "vae_zimage",
+        0
+      ],
+      "image1": [
+        "reference_batch",
+        0
+      ],
+      "prompt": [
+        "prompt_positive",
+        0
+      ],
+      "auto_resize_images": false
+    },
+    "_meta": {
+      "title": "04 · 参考图 + 文字正向条件"
+    }
+  },
+  "selected_positive": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "text_positive",
+        0
+      ],
+      "on_true": [
+        "omni_positive",
+        0
+      ],
+      "switch": [
+        "use_reference",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "04 · 自动选择纯文字 / 图像条件"
+    }
+  },
+  "sampling_patch": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": [
+        "model_zimage",
+        0
+      ],
+      "shift": 3,
+      "sampling": "flow"
+    },
+    "_meta": {
+      "title": "05 · Z-Image Flow"
+    }
+  },
+  "empty_latent": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "width": "@@width@@",
+      "height": "@@height@@",
+      "batch_size": "@@batch_size@@"
+    },
+    "_meta": {
+      "title": "05 · 输出尺寸"
+    }
+  },
+  "sample_base": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "sampling_patch",
+        0
+      ],
+      "positive": [
+        "selected_positive",
+        0
+      ],
+      "negative": [
+        "text_negative",
+        0
+      ],
+      "latent_image": [
+        "empty_latent",
+        0
+      ],
+      "seed": "@@seed@@",
+      "steps": "@@steps@@",
+      "cfg": "@@cfg@@",
+      "sampler_name": "res_multistep",
+      "scheduler": "simple",
+      "denoise": 1
+    },
+    "_meta": {
+      "title": "06 · 首轮生成"
+    }
+  },
+  "enable_refine": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@enable_refine@@"
+    },
+    "_meta": {
+      "title": "06 · 启用清晰精修"
+    }
+  },
+  "refine_positive": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "clip_zimage",
+        0
+      ],
+      "text": [
+        "prompt_positive",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "06 · 精修正向"
+    }
+  },
+  "refine_negative": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "clip_zimage",
+        0
+      ],
+      "text": [
+        "prompt_negative",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "06 · 精修负向"
+    }
+  },
+  "sample_refine": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "sampling_patch",
+        0
+      ],
+      "positive": [
+        "refine_positive",
+        0
+      ],
+      "negative": [
+        "refine_negative",
+        0
+      ],
+      "latent_image": [
+        "sample_base",
+        0
+      ],
+      "seed": "@@seed@@",
+      "steps": "@@refine_steps@@",
+      "cfg": "@@refine_cfg@@",
+      "sampler_name": "res_multistep",
+      "scheduler": "simple",
+      "denoise": "@@refine_denoise@@"
+    },
+    "_meta": {
+      "title": "06 · 清晰精修"
+    }
+  },
+  "decode_base": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "sample_base",
+        0
+      ],
+      "vae": [
+        "vae_zimage",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    },
+    "_meta": {
+      "title": "07 · 首轮解码（分块）"
+    }
+  },
+  "decode_refine": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "sample_refine",
+        0
+      ],
+      "vae": [
+        "vae_zimage",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    },
+    "_meta": {
+      "title": "07 · 精修解码（分块）"
+    }
+  },
+  "select_refined_image": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "decode_base",
+        0
+      ],
+      "on_true": [
+        "decode_refine",
+        0
+      ],
+      "switch": [
+        "enable_refine",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "07 · 自动选择基础 / 精修"
+    }
+  },
+  "enable_sr": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@enable_sr@@"
+    },
+    "_meta": {
+      "title": "08 · 启用超分"
+    }
+  },
+  "use_seedvr2": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@use_seedvr2@@"
+    },
+    "_meta": {
+      "title": "08 · 超分引擎（关=RealESRGAN）"
+    }
+  },
+  "real_esrgan": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "RealESRGAN_x4plus.safetensors"
+    },
+    "_meta": {
+      "title": "08 · RealESRGAN x4"
+    }
+  },
+  "real_esrgan_4x": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": [
+        "real_esrgan",
+        0
+      ],
+      "image": [
+        "select_refined_image",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "08 · RealESRGAN 4x"
+    }
+  },
+  "real_esrgan_target": {
+    "class_type": "ImageScaleBy",
+    "inputs": {
+      "image": [
+        "real_esrgan_4x",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "scale_by": "@@real_esrgan_post_scale@@"
+    },
+    "_meta": {
+      "title": "08 · RealESRGAN 目标倍率"
+    }
+  },
+  "seedvr2_model": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "seedvr2_3b_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 3B"
+    }
+  },
+  "seedvr2_vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "seedvr2_ema_vae_fp16.safetensors"
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 VAE"
+    }
+  },
+  "seedvr2_scale": {
+    "class_type": "ImageScaleBy",
+    "inputs": {
+      "image": [
+        "select_refined_image",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "scale_by": "@@seedvr2_scale@@"
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 输入放大"
+    }
+  },
+  "seedvr2_preprocess": {
+    "class_type": "SeedVR2Preprocess",
+    "inputs": {
+      "resized_images": [
+        "seedvr2_scale",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 预处理"
+    }
+  },
+  "seedvr2_encode": {
+    "class_type": "VAEEncodeTiled",
+    "inputs": {
+      "pixels": [
+        "seedvr2_preprocess",
+        0
+      ],
+      "vae": [
+        "seedvr2_vae",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 编码"
+    }
+  },
+  "seedvr2_conditioning": {
+    "class_type": "SeedVR2Conditioning",
+    "inputs": {
+      "model": [
+        "seedvr2_model",
+        0
+      ],
+      "vae_conditioning": [
+        "seedvr2_encode",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 条件"
+    }
+  },
+  "seedvr2_sample": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "seedvr2_model",
+        0
+      ],
+      "positive": [
+        "seedvr2_conditioning",
+        0
+      ],
+      "negative": [
+        "seedvr2_conditioning",
+        1
+      ],
+      "latent_image": [
+        "seedvr2_encode",
+        0
+      ],
+      "seed": "@@seed@@",
+      "steps": 1,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 一步增强"
+    }
+  },
+  "seedvr2_decode": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "seedvr2_sample",
+        0
+      ],
+      "vae": [
+        "seedvr2_vae",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 解码"
+    }
+  },
+  "seedvr2_post": {
+    "class_type": "SeedVR2PostProcessing",
+    "inputs": {
+      "images": [
+        "seedvr2_decode",
+        0
+      ],
+      "original_resized_images": [
+        "seedvr2_scale",
+        0
+      ],
+      "color_correction_method": "none"
+    },
+    "_meta": {
+      "title": "08 · SeedVR2 输出对齐"
+    }
+  },
+  "select_sr_engine": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "real_esrgan_target",
+        0
+      ],
+      "on_true": [
+        "seedvr2_post",
+        0
+      ],
+      "switch": [
+        "use_seedvr2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "08 · 自动选择超分引擎"
+    }
+  },
+  "select_sr": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "select_refined_image",
+        0
+      ],
+      "on_true": [
+        "select_sr_engine",
+        0
+      ],
+      "switch": [
+        "enable_sr",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "08 · 自动选择超分 / 原图"
+    }
+  },
+  "output_image": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "select_sr",
+        0
+      ],
+      "filename_prefix": "@@filename_prefix@@"
+    },
+    "_meta": {
+      "title": "09 · 保存关键帧 / 成品图"
+    }
+  },
+  "preview_image": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "select_sr",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "09 · 最终预览"
+    }
+  }
+}

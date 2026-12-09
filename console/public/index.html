@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AI 短剧总控台</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">SU</span>
+      <div><strong>短剧总控台</strong><small>LOCAL PRODUCTION</small></div>
+    </div>
+    <div class="project-switcher">
+      <label for="projectSelect">当前项目</label>
+      <select id="projectSelect"><option value="">未选择项目</option></select>
+      <button class="button compact" id="newProjectButton">新建</button>
+    </div>
+    <div class="top-status">
+      <span class="project-status" id="projectStatus">未选择项目</span>
+      <span class="health waiting" id="health"><i></i>ComfyUI 检测中</span>
+      <button class="button compact ghost" id="workflowButton">工作流</button>
+      <button class="button compact ghost" id="openComfyButton">打开 ComfyUI</button>
+      <button class="button compact danger-ghost" id="pauseButton">全局暂停</button>
+      <button class="button compact danger-ghost" id="archiveButton">归档</button>
+    </div>
+  </header>
+
+  <section class="live-rail" id="liveRail">
+    <div class="live-primary"><span class="pulse"></span><strong id="livePhase">ComfyUI 空闲</strong><span id="livePrompt"></span></div>
+    <div class="live-metrics">
+      <span>节点 <b id="liveNode">—</b></span>
+      <span>进度 <b id="liveProgress">0%</b></span>
+      <span>队列 <b id="liveQueue">—</b></span>
+      <span>耗时 <b id="liveElapsed">—</b></span>
+      <span>WS <b id="liveSocket">连接中</b></span>
+    </div>
+  </section>
+
+  <div class="app-layout">
+    <aside class="step-nav">
+      <div class="nav-caption">生产步骤</div>
+      <nav id="stepNav"></nav>
+      <div class="nav-foot">
+        <button class="nav-utility" id="modelButton"><span>API</span>模型设置</button>
+        <button class="nav-utility" id="openFolderButton"><span>DIR</span>打开项目目录</button>
+      </div>
+    </aside>
+
+    <main class="workspace" id="workspace" aria-live="polite"></main>
+
+    <aside class="inspector">
+      <div class="inspector-head">
+        <span>检查器</span>
+        <small id="inspectorSubtitle">当前上下文</small>
+      </div>
+      <div class="inspector-body" id="inspectorBody">
+        <div class="empty-state">选择项目与镜头后显示详情。</div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="projectDialog" class="modal">
+    <form id="projectForm">
+      <div class="modal-head"><h2>新建独立项目</h2><button type="button" class="icon-button" id="closeProjectDialog" aria-label="关闭">×</button></div>
+      <p class="modal-copy">控制台只会创建 <code>projects\&lt;项目名&gt;\</code>，项目之间不共享剧本、提示词、素材或草稿。</p>
+      <label class="field">项目名称<input id="newProjectName" required maxlength="60" placeholder="例如：雨夜重逢"></label>
+      <p class="form-error" id="projectFormError" role="alert" hidden></p>
+      <div class="modal-actions"><button type="button" class="button ghost" id="cancelProjectDialog">取消</button><button type="button" class="button primary" id="createProjectConfirm">创建项目</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="archiveDialog" class="modal">
+    <form method="dialog" id="archiveForm">
+      <div class="modal-head"><h2>归档当前项目</h2><button class="icon-button" value="cancel" aria-label="关闭">×</button></div>
+      <p class="destructive-copy">项目目录会整体移入 <code>projects\_archived\</code>，并生成不含 Key 的 ZIP。不会物理删除。</p>
+      <label class="check-row"><input type="checkbox" id="archiveConfirm"> 我确认归档当前项目</label>
+      <div class="modal-actions"><button class="button ghost" value="cancel">取消</button><button class="button danger" id="archiveConfirmButton" disabled>确认归档</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="mediaDialog" class="modal wide-modal">
+    <div class="modal-head"><h2 id="mediaDialogTitle">素材详情</h2><button class="icon-button" id="closeMediaDialog" aria-label="关闭">×</button></div>
+    <div id="mediaDialogBody"></div>
+  </dialog>
+
+  <dialog id="workflowDialog" class="modal wide-modal">
+    <div class="modal-head"><h2>工作流库与导入向导</h2><button class="icon-button" id="closeWorkflowDialog" aria-label="关闭">×</button></div>
+    <div class="workflow-toolbar">
+      <label class="file-button">导入 JSON<input type="file" id="workflowFile" accept=".json,application/json" hidden></label>
+      <button class="button ghost" id="workflowRefreshButton">重新体检</button>
+      <span class="hint" id="workflowHint">只有 approved 且纯净体检通过的工作流可执行。</span>
+    </div>
+    <div class="workflow-select-grid">
+      <label class="field">S3a 生图<select id="s3aWorkflowSelect"></select></label>
+      <label class="field">S3b 视频<select id="s3bWorkflowSelect"></select></label>
+      <button class="button primary" id="saveWorkflowSelection">保存选择</button>
+    </div>
+    <div id="workflowImportReport" class="report-box" hidden></div>
+    <div class="workflow-modal-grid">
+      <div id="workflowLibrary" class="workflow-library"></div>
+      <div class="workflow-editor">
+        <div class="mini-head"><strong>能力卡 / meta</strong><span id="workflowEditorName">选择工作流</span></div>
+        <textarea id="workflowMetaEditor" spellcheck="false" placeholder="选择工作流后在这里审阅 prompt_bindings 与 inputs。"></textarea>
+        <div class="inline-actions">
+          <button class="button ghost" id="saveWorkflowMetaButton">保存为草稿</button>
+          <button class="button primary" id="approveWorkflowButton">校验并批准</button>
+          <button class="button ghost" id="parameterizeWorkflowButton">一键参数化副本</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="modelDialog" class="modal">
+    <div class="modal-head"><h2>模型设置</h2><button class="icon-button" id="closeModelDialog" aria-label="关闭">×</button></div>
+    <div class="model-grid">
+      <label class="field">Provider<select id="providerSelect"></select></label>
+      <label class="field">Base URL<input id="modelBase" type="text"></label>
+      <label class="field">模型名<input id="modelName" type="text"></label>
+      <label class="field">API Key<input id="modelKey" type="password" autocomplete="off" placeholder="留空不修改"></label>
+    </div>
+    <p class="hint" id="modelHint"></p>
+    <div class="modal-actions">
+      <button class="button ghost" id="modelTestButton">连接测试</button>
+      <button class="button primary" id="modelSaveButton">保存并设为当前</button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,667 @@
+{
+  "video_prompt": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "@@prompt_motion@@"
+    },
+    "_meta": {
+      "title": "01 · 视频提示词 / 运镜与动作"
+    }
+  },
+  "video_seed": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "@@seed@@"
+    },
+    "_meta": {
+      "title": "01 · 视频种子"
+    }
+  },
+  "video_width": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "@@video_width@@"
+    },
+    "_meta": {
+      "title": "01 · 视频宽度"
+    }
+  },
+  "video_height": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "@@video_height@@"
+    },
+    "_meta": {
+      "title": "01 · 视频高度"
+    }
+  },
+  "video_length": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "@@video_length@@"
+    },
+    "_meta": {
+      "title": "01 · 帧数（17k+5）"
+    }
+  },
+  "video_steps": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "@@video_steps@@"
+    },
+    "_meta": {
+      "title": "01 · 采样步数"
+    }
+  },
+  "use_turbo_lora": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@use_turbo_lora@@"
+    },
+    "_meta": {
+      "title": "01 · 启用 Turbo LoRA"
+    }
+  },
+  "enable_rife": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@enable_rife@@"
+    },
+    "_meta": {
+      "title": "01 · 启用 RIFE"
+    }
+  },
+  "rife_multiplier": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": "@@rife_multiplier@@"
+    },
+    "_meta": {
+      "title": "01 · RIFE 倍率"
+    }
+  },
+  "output_fps": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {
+      "value": "@@fps@@"
+    },
+    "_meta": {
+      "title": "01 · 输出帧率"
+    }
+  },
+  "video_ref_a": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "@@source_image@@"
+    },
+    "_meta": {
+      "title": "02 · 首选参考图 / 关键帧"
+    }
+  },
+  "video_ref_b": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "@@secondary_image@@"
+    },
+    "_meta": {
+      "title": "02 · 第二参考图"
+    }
+  },
+  "video_scale_a": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "video_ref_a",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": [
+        "video_width",
+        0
+      ],
+      "height": [
+        "video_height",
+        0
+      ],
+      "crop": "center"
+    },
+    "_meta": {
+      "title": "02 · 首选图适配"
+    }
+  },
+  "video_scale_b": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "video_ref_b",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": [
+        "video_width",
+        0
+      ],
+      "height": [
+        "video_height",
+        0
+      ],
+      "crop": "center"
+    },
+    "_meta": {
+      "title": "02 · 第二图适配"
+    }
+  },
+  "video_blend": {
+    "class_type": "ImageBlend",
+    "inputs": {
+      "image1": [
+        "video_scale_a",
+        0
+      ],
+      "image2": [
+        "video_scale_b",
+        0
+      ],
+      "blend_factor": "@@blend_factor@@",
+      "blend_mode": "normal"
+    },
+    "_meta": {
+      "title": "02 · 人物 + 环境融合"
+    }
+  },
+  "use_dual_reference": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@use_dual_reference@@"
+    },
+    "_meta": {
+      "title": "02 · 双参考融合开关"
+    }
+  },
+  "video_first_frame": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "video_scale_a",
+        0
+      ],
+      "on_true": [
+        "video_blend",
+        0
+      ],
+      "switch": [
+        "use_dual_reference",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "02 · 自动选择首帧"
+    }
+  },
+  "minimax_model": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "03 · MiniMax H3"
+    }
+  },
+  "minimax_clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "03 · MiniMax 文本编码器"
+    }
+  },
+  "minimax_video_vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+    },
+    "_meta": {
+      "title": "03 · MiniMax 视频 VAE"
+    }
+  },
+  "minimax_audio_vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    },
+    "_meta": {
+      "title": "03 · MiniMax 音频 VAE"
+    }
+  },
+  "minimax_lora": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "minimax_model",
+        0
+      ],
+      "lora_name": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+      "strength_model": 1
+    },
+    "_meta": {
+      "title": "03 · Turbo 8 步 LoRA"
+    }
+  },
+  "selected_video_model": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "minimax_model",
+        0
+      ],
+      "on_true": [
+        "minimax_lora",
+        0
+      ],
+      "switch": [
+        "use_turbo_lora",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "03 · 自动选择 Turbo / 标准模型"
+    }
+  },
+  "image_to_video": {
+    "class_type": "MiniMaxH3ImageToVideo",
+    "inputs": {
+      "clip": [
+        "minimax_clip",
+        0
+      ],
+      "vae": [
+        "minimax_video_vae",
+        0
+      ],
+      "prompt": [
+        "video_prompt",
+        0
+      ],
+      "width": [
+        "video_width",
+        0
+      ],
+      "height": [
+        "video_height",
+        0
+      ],
+      "length": [
+        "video_length",
+        0
+      ],
+      "first_frame": [
+        "video_first_frame",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "04 · MiniMax 图生视频"
+    }
+  },
+  "video_guider": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "selected_video_model",
+        0
+      ],
+      "conditioning": [
+        "image_to_video",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "04 · 条件引导"
+    }
+  },
+  "video_noise": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": [
+        "video_seed",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "04 · 视频噪声"
+    }
+  },
+  "video_sampler": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "res_multistep"
+    },
+    "_meta": {
+      "title": "04 · 视频采样器"
+    }
+  },
+  "video_scheduler": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "selected_video_model",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": [
+        "video_steps",
+        0
+      ],
+      "denoise": 1
+    },
+    "_meta": {
+      "title": "04 · 视频调度器"
+    }
+  },
+  "video_sample": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "video_noise",
+        0
+      ],
+      "guider": [
+        "video_guider",
+        0
+      ],
+      "sampler": [
+        "video_sampler",
+        0
+      ],
+      "sigmas": [
+        "video_scheduler",
+        0
+      ],
+      "latent_image": [
+        "image_to_video",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "05 · MiniMax 视频采样"
+    }
+  },
+  "video_decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "video_sample",
+        0
+      ],
+      "vae": [
+        "minimax_video_vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "05 · 视频解码"
+    }
+  },
+  "audio_decode": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "video_sample",
+        0
+      ],
+      "vae": [
+        "minimax_audio_vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "05 · 音轨解码"
+    }
+  },
+  "rife_model": {
+    "class_type": "FrameInterpolationModelLoader",
+    "inputs": {
+      "model_name": "rife_v4.26.safetensors"
+    },
+    "_meta": {
+      "title": "07 · RIFE v4.26"
+    }
+  },
+  "rife_interpolate": {
+    "class_type": "FrameInterpolate",
+    "inputs": {
+      "interp_model": [
+        "rife_model",
+        0
+      ],
+      "images": [
+        "selected_video_sr",
+        0
+      ],
+      "multiplier": [
+        "rife_multiplier",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "07 · RIFE 插帧"
+    }
+  },
+  "rife_extra_frames": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "max(0, a - 1)",
+      "values.a": [
+        "rife_multiplier",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "07 · 末帧补偿数"
+    }
+  },
+  "rife_last_frame": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "rife_interpolate",
+        0
+      ],
+      "batch_index": -1,
+      "length": 1
+    },
+    "_meta": {
+      "title": "07 · 取末帧"
+    }
+  },
+  "rife_repeat_last": {
+    "class_type": "RepeatImageBatch",
+    "inputs": {
+      "image": [
+        "rife_last_frame",
+        0
+      ],
+      "amount": [
+        "rife_extra_frames",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "07 · 重复末帧"
+    }
+  },
+  "rife_complete": {
+    "class_type": "BatchImagesNode",
+    "inputs": {
+      "images.image0": [
+        "rife_interpolate",
+        0
+      ],
+      "images.image1": [
+        "rife_repeat_last",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "07 · 保持目标时长"
+    }
+  },
+  "selected_video_frames": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "selected_video_sr",
+        0
+      ],
+      "on_true": [
+        "rife_complete",
+        0
+      ],
+      "switch": [
+        "enable_rife",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "07 · RIFE / 直通"
+    }
+  },
+  "poster_frame": {
+    "class_type": "ImageFromBatch",
+    "inputs": {
+      "image": [
+        "selected_video_frames",
+        0
+      ],
+      "batch_index": 0,
+      "length": 1
+    },
+    "_meta": {
+      "title": "08 · 视频首帧海报"
+    }
+  },
+  "save_video_poster": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "poster_frame",
+        0
+      ],
+      "filename_prefix": "@@poster_prefix@@"
+    },
+    "_meta": {
+      "title": "08 · 保存视频海报"
+    }
+  },
+  "create_video": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "images": [
+        "selected_video_frames",
+        0
+      ],
+      "audio": [
+        "audio_decode",
+        0
+      ],
+      "fps": [
+        "output_fps",
+        0
+      ],
+      "bit_depth": "auto",
+      "color_space": "sRGB",
+      "chroma_subsampling": "auto",
+      "codec": "none"
+    },
+    "_meta": {
+      "title": "08 · 封装视频"
+    }
+  },
+  "save_video": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "create_video",
+        0
+      ],
+      "filename_prefix": "@@video_prefix@@",
+      "format": "mp4",
+      "codec": "h264"
+    },
+    "_meta": {
+      "title": "08 · 保存 MP4"
+    }
+  },
+  "enable_video_sr": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": "@@enable_video_sr@@"
+    },
+    "_meta": {
+      "title": "01 · 启用逐帧超分"
+    }
+  },
+  "video_sr_model": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "4x-UltraSharp.pth"
+    },
+    "_meta": {
+      "title": "06 · 逐帧超分模型"
+    }
+  },
+  "video_sr_4x": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": [
+        "video_sr_model",
+        0
+      ],
+      "image": [
+        "video_decode",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "06 · 逐帧 4x 超分"
+    }
+  },
+  "video_sr_target": {
+    "class_type": "ImageScaleBy",
+    "inputs": {
+      "image": [
+        "video_sr_4x",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "scale_by": "@@video_sr_post_scale@@"
+    },
+    "_meta": {
+      "title": "06 · 视频超分目标倍率"
+    }
+  },
+  "selected_video_sr": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": [
+        "video_decode",
+        0
+      ],
+      "on_true": [
+        "video_sr_target",
+        0
+      ],
+      "switch": [
+        "enable_video_sr",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "06 · 自动选择逐帧超分"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "project": "demo-雪夜校园",
+  "updatedAt": "2026-12-01T00:00:00.000Z",
+  "shots": [
+    {
+      "id": "S01-01",
+      "scene": "第1场",
+      "framing": "中近景",
+      "duration": 4,
+      "prompt": "【主体】教学楼玻璃门口，一个抱书的男生站在门内，肩上落着雪，门内灯偏暖。\n【动作】他抬眼看门外，呼吸在冷空气里散开，没有动。\n【环境】冬夜校园，雪落在台阶与栏杆上，门内走廊灯偏暖，门外街灯偏冷。\n【镜头】中近景，固定机位，35mm，浅景深，前景有几片雪花飘过。",
+      "negative": "文字, 水印, 人物变形, 多余手指, 过曝",
+      "promptEn": "a young man holding a stack of books stands inside a glass entrance of a university teaching building at night, snow on his shoulders, warm interior light behind him, cold blue street light outside, snow falling past the doorway, medium close-up, static camera, 35mm lens, shallow depth of field, photorealistic cinematic still, 9:16 portrait, natural available light, no text, no lettering, no watermark",
+      "promptMotion": "Static medium close-up; snow drifts across the foreground; the character lifts his eyes slightly; one continuous four-second shot with no cut."
+    },
+    {
+      "id": "S02-01",
+      "scene": "第2场",
+      "framing": "全景",
+      "duration": 4,
+      "prompt": "【主体】两个人并肩走在积雪的校园主路上，路灯把雪照成暖黄色。\n【动作】两人缓慢向前走，步幅一致，谁都没有说话。\n【环境】冬夜校园主路，两侧法桐落满雪，路灯间距均匀，脚印从前景排到画面深处。\n【镜头】全景，低机位跟拍，24mm，横向缓慢移动。",
+      "negative": "文字, 水印, 人影重叠, 透视断裂, 路面过亮",
+      "promptEn": "two people walking side by side along a snow-covered university main road at night, warm yellow street lamps lighting the falling snow, plane trees heavy with snow on both sides, fresh footprints receding into the distance, wide shot, low angle tracking, 24mm lens, photorealistic cinematic still, 9:16 portrait, cold winter palette with warm lamp accents, no text, no lettering, no watermark",
+      "promptMotion": "Slow lateral tracking shot following the pair from a low angle; steady walking pace; snow keeps falling; four seconds, no cut."
+    },
+    {
+      "id": "S03-01",
+      "scene": "第3场",
+      "framing": "仰拍",
+      "duration": 4,
+      "prompt": "【主体】宿舍楼下，女生撑开一把深色雨伞，男生已经跑远成一个小小背影。\n【动作】伞面弹开，雪落在伞上，女生抬头看天。\n【环境】宿舍楼立面在夜里只剩窗格子的暖光，雪越下越密。\n【镜头】仰拍，从伞下向上，35mm，缓慢上摇到夜空。",
+      "negative": "文字, 水印, 伞骨变形, 楼体倾斜, 天空噪点",
+      "promptEn": "a young woman opens a dark umbrella at the foot of a dormitory building at night, snow settling on the canopy, a small distant figure of a man running away, warm lit windows in a grid on the facade, dense snowfall, low angle looking up from under the umbrella, 35mm lens, slow tilt up toward the night sky, photorealistic cinematic still, 9:16 portrait, no text, no lettering, no watermark",
+      "promptMotion": "Low angle shot from under the umbrella; the canopy snaps open, snow lands on it, the camera tilts slowly upward to the night sky over four seconds; no cut."
+    }
+  ]
+}

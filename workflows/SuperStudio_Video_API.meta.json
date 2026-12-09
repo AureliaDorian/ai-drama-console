@@ -1,0 +1,54 @@
+{
+  "id": "superstudio-video",
+  "name": "SuperStudio 视频（MiniMax H3 图生视频 + 低显存 RIFE + 可选高清复渲）",
+  "category": "video",
+  "description": "针对 12 GB 显卡优化的图生视频：S3b 默认关闭超分生成低显存草稿；S3c 可显式开启逐帧 AI 超分进行高清复渲。基础策略为 MiniMax H3 Turbo LoRA 原生短片段 + RIFE 4× 扩展到约 15 秒。",
+  "prerequisites": ["keyframe image（source_image 首帧）"],
+  "inputs": {
+    "prompt": { "node": "video_prompt", "field": "value", "type": "string", "note": "运动/运镜描述（不是画面描述），对应占位符 @@prompt_motion@@" },
+    "seed": { "node": "video_seed", "field": "value", "type": "int" },
+    "video_width": { "node": "video_width", "field": "value", "type": "int", "default": 576, "note": "低显存原生画布，按 32 对齐；导出阶段转 720×1280" },
+    "video_height": { "node": "video_height", "field": "value", "type": "int", "default": 1024 },
+    "video_length": { "node": "video_length", "field": "value", "type": "int", "default": 90, "note": "原生 90 帧，再经 RIFE 4× 输出约 15 秒" },
+    "video_steps": { "node": "video_steps", "field": "value", "type": "int", "default": 8 },
+    "use_turbo_lora": { "node": "use_turbo_lora", "field": "value", "type": "boolean", "default": true },
+    "enable_video_sr": { "node": "enable_video_sr", "field": "value", "type": "boolean", "default": false, "note": "仅 S3c 高清复渲时开启" },
+    "enable_rife": { "node": "enable_rife", "field": "value", "type": "boolean", "default": true },
+    "rife_multiplier": { "node": "rife_multiplier", "field": "value", "type": "int", "default": 4, "min": 2, "max": 4 },
+    "fps": { "node": "output_fps", "field": "value", "type": "float", "default": 24 },
+    "source_image": { "node": "video_ref_a", "field": "image", "type": "image", "note": "首帧 = S3a 选定的关键帧（先上传 ComfyUI input）" },
+    "secondary_image": { "node": "video_ref_b", "field": "image", "type": "image", "note": "可选副参考（环境/角色），双参考融合时使用" },
+    "blend_factor": { "node": "video_blend", "field": "blend_factor", "type": "float", "default": 0.5, "note": "首帧×副参考融合比例 0.4–0.6" },
+    "use_dual_reference": { "node": "use_dual_reference", "field": "value", "type": "boolean", "default": false },
+    "video_sr_post_scale": { "node": "video_sr_target", "field": "scale_by", "type": "float", "default": 0.3125, "note": "4x 超分后按目标尺寸缩放" },
+    "poster_prefix": { "node": "save_video_poster", "field": "filename_prefix", "type": "string", "default": "poster" },
+    "video_prefix": { "node": "save_video", "field": "filename_prefix", "type": "string", "default": "video" }
+  },
+  "prompt_bindings": {
+    "motion": { "node": "video_prompt", "field": "value", "source": "promptMotion" }
+  },
+  "branch_pruning": [
+    { "switch": "video_first_frame", "param": "use_dual_reference", "when": false, "keep": "on_false", "label": "跳过双参考融合链" },
+    { "switch": "selected_video_sr", "param": "enable_video_sr", "when": false, "keep": "on_false", "label": "S3b 跳过逐帧超分链" },
+    { "switch": "selected_video_frames", "param": "enable_rife", "when": false, "keep": "on_false", "label": "跳过 RIFE 插帧链" }
+  ],
+  "outputs": ["image", "video"],
+  "models": {
+    "unet": ["minimax_h3_fl2va_pruned_int8_convrot.safetensors"],
+    "clip": ["qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"],
+    "vae": ["minimax_h3_video_vae_int8_convrot.safetensors", "minimax_h3_audio_vae_fp32.safetensors"],
+    "loras": ["minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors"],
+    "upscale": ["4x-UltraSharp.pth"],
+    "frame_interpolation": ["rife_v4.26.safetensors"]
+  },
+  "decision_rules": [
+    "source_image 必填（首帧=关键帧）；secondary_image 仅在 use_dual_reference=true 时参与融合",
+    "use_dual_reference=true 时首帧 = source×secondary 按 blend_factor 融合（人物+环境），建议 0.4–0.6",
+    "use_turbo_lora=true 走 8 步 Turbo LoRA；false 走标准模型（步数需相应增大）",
+    "video_length 与 fps 决定原生时长：90 帧约 3.75 秒；enable_rife=true、rife_multiplier=4 时输出约 15 秒",
+    "S3b 默认关闭 enable_video_sr 并通过分支折叠跳过超分；S3c 高清复渲显式开启 enable_video_sr",
+    "开启逐帧 4x 超分会显著增加显存与耗时，12 GB 环境应逐镜执行并先完成 S3b 低显存草稿",
+    "输出：poster 帧 PNG + MP4（h264）+ 音轨（MiniMax 自带音频 VAE）"
+  ],
+  "status": "approved"
+}

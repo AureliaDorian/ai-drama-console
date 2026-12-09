@@ -1,0 +1,39 @@
+{
+  "name": "ai-drama-console",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Local-first AI short-drama production console that orchestrates ComfyUI: shot prompts, keyframe/video runs, review and delivery hand-off.",
+  "keywords": [
+    "ai-video",
+    "comfyui",
+    "short-drama",
+    "storyboard",
+    "text-to-video",
+    "local-first"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AureliaDorian/ai-drama-console.git"
+  },
+  "homepage": "https://github.com/AureliaDorian/ai-drama-console#readme",
+  "scripts": {
+    "start": "node console/server.mjs",
+    "check": "node scripts/check.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "demo": "node scripts/demo.mjs"
+  },
+  "files": [
+    "console",
+    "workflows",
+    "roles",
+    "config/*.example*",
+    "docs",
+    "examples",
+    "scripts"
+  ]
+}

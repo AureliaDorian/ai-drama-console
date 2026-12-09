@@ -1,0 +1,31 @@
+# secrets & local machine config
+config/*.env
+config/local.json
+!config/*.example.json
+config/model-settings.json
+config/workflow-settings.json
+
+# runtime data
+console-state/
+projects/*
+!projects/.gitkeep
+snapshots/
+project-archives/
+*.log
+logs/
+
+# node
+node_modules/
+npm-debug.log*
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# scratch
+_tmp/
+*.bak
+*.bak-*
+*.tmp
